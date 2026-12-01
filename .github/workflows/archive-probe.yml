@@ -1,5 +1,5 @@
 name: Archive connectivity probe
-on: [pull_request, workflow_dispatch]
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
