@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-ALLOWED_INDICES={"^NSEI","^NSEBANK","^CNXSC"}
+ALLOWED_INDICES={"^NSEI","^NSEBANK","^CNXSC","^CNXSMALLCAP","^NSESMALLCAP"}
 
 def historical_closes(symbol,start,end):
     """Optional research adapter; end is exclusive. Not official listing evidence."""
