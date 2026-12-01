@@ -5,6 +5,9 @@ import json, os
 app = FastAPI(title="IPO Intelligence", version="0.1.0")
 
 def candidates():
+    if os.environ.get('IPO_DATABASE_URL'):
+        from app.repositories.catalog import read_catalog
+        return read_catalog(os.environ['IPO_DATABASE_URL'])
     path = Path(os.environ.get("IPO_CANDIDATES_PATH", "artifacts/candidates.json"))
     if not path.is_file():
         return None
