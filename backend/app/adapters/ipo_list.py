@@ -13,6 +13,7 @@ def normalize_candidate(row):
     return {
         "ipo_id": "theipolist:" + row["slug"],
         "name": row.get("name"),
+        "raw_board": row.get("board"),
         "board": board if board in {"mainboard","sme"} else None,
         "listing_date": row.get("listing_date"),
         "symbol": row.get("symbol"),
