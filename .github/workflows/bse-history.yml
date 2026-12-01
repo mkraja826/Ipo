@@ -10,7 +10,7 @@ permissions:
 jobs:
   match:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -21,4 +21,4 @@ jobs:
           python-version: '3.11'
       - run: pip install httpx
       - run: python -m app.jobs.acquire_history ../candidates.json
-      - run: python -m app.jobs.bse_history_probe ../candidates.json
+      - run: python -m app.jobs.bse_history_probe ../candidates.json --max-dates 60 --output ../bse-matches.json
