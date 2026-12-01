@@ -2,6 +2,7 @@
 from datetime import date
 import math
 from app.ml.eligibility import eligibility
+from app.ml.provenance import feature_evidence_errors
 from app.ml.split import chronological_split
 
 FEATURES=("qib_x","nii_x","retail_x","total_x","issue_size_inr","ofs_pct","anchor_pct","ipo_pe","peer_median_pe","nifty_5d","nifty_20d","smallcap_5d","smallcap_20d","sector_10d_listing_gain","last_15_listing_gain","is_sme")
@@ -13,7 +14,7 @@ def features(row):
     return [float(row["board"]=="sme") if k=="is_sme" else float(row[k]) if row.get(k) is not None else math.nan for k in FEATURES]
 
 def benchmark(rows, calibration_start:date, test_start:date):
-    eligible=[r for r in rows if not eligibility(r)]
+    eligible=[r for r in rows if not eligibility(r) and not feature_evidence_errors(r, FEATURES[:-1]) ]
     if len(eligible)<150:
         return {"status":"insufficient_eligible_records","eligible":len(eligible),"minimum":150}
     if calibration_start>=test_start:
