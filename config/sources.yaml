@@ -1,0 +1,24 @@
+mock:
+  enabled: true
+cache:
+  ttl_seconds: 600
+  timeout_seconds: 15
+  attempts: 3
+sources:
+  nse:
+    enabled: false
+    homepage: https://www.nseindia.com/
+    reason: endpoint and usage verification pending
+  bse:
+    enabled: false
+    homepage: https://www.bseindia.com/
+    reason: endpoint and usage verification pending
+  nifty:
+    enabled: false
+    homepage: https://www.niftyindices.com/reports/historical-data
+    reason: download schema and usage verification pending
+  historical:
+    enabled: false
+    homepage: https://theipolist.in/ipo-data
+    attribution: The IPO List (theipolist.in)
+    reason: exact download URL and schema verification pending
