@@ -1,9 +1,10 @@
-from app.ml.backtest import features,target
+from app.ml.backtest import features,target,FEATURES
 from app.ml.eligibility import eligibility
+from app.ml.provenance import feature_evidence_errors
 from app.ml.split import chronological_split
 
 def benchmark_loss(rows, calibration_start, test_start):
-    eligible=[r for r in rows if not eligibility(r)]
+    eligible=[r for r in rows if not eligibility(r) and not feature_evidence_errors(r, FEATURES[:-1]) ]
     if len(eligible)<150:
         return {"status":"insufficient_eligible_records","eligible":len(eligible)}
     if calibration_start>=test_start:
