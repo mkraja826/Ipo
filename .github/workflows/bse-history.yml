@@ -21,7 +21,7 @@ jobs:
           python-version: '3.11'
       - run: pip install httpx
       - run: python -m app.jobs.acquire_history ../candidates.json
-      - run: python -m app.jobs.bse_history_probe ../candidates.json --max-dates 60 --output ../bse-matches.json
+      - run: python -m app.jobs.bse_history_probe ../candidates.json --max-dates 150 --output ../bse-matches.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
