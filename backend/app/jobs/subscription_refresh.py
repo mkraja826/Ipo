@@ -1,8 +1,9 @@
-from datetime import date,datetime
+from datetime import date,datetime,timezone
 from zoneinfo import ZoneInfo
 from app.repositories.subscriptions import store_subscription
 
-async def refresh_subscriptions(sessions,candidates,adapter,now):
+async def refresh_subscriptions(sessions,candidates,adapter,now,clock=None):
+    clock=clock or (lambda: datetime.now(timezone.utc))
     if now.utcoffset() is None:
         raise ValueError("Timezone required")
     local=now.astimezone(ZoneInfo("Asia/Kolkata"))
@@ -17,7 +18,8 @@ async def refresh_subscriptions(sessions,candidates,adapter,now):
                 raise ValueError("Invalid live observation")
             observed=datetime.fromisoformat(observation["observed_at"])
             fetched=datetime.fromisoformat(observation["fetched_at"])
-            if not observed<=fetched<=now:
+            received=clock()
+            if any(t.utcoffset() is None for t in (observed,fetched,received)) or not observed<=fetched<=received:
                 raise ValueError("Future observation")
             with sessions() as session:
                 store_subscription(session,observation)
