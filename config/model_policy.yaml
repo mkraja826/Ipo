@@ -1,0 +1,21 @@
+listing_gain:
+  label: "Estimated Listing Gain (model)"
+  default_version: v1
+  coefficients: null
+  target_range_coverage: 0.90
+  board_calibration: shared_with_board_adjustments
+  v2_min_eligible_records: 150
+  v2_activation: successful_training
+  actual_gain_definition: opening_price_vs_final_issue_price
+health:
+  missing_policy: withhold_until_sufficient
+  minimum_completeness: null
+  weights:
+    subscription: 20
+    estimated_gain: 10
+    valuation: 20
+    financial_quality: 20
+    issue_structure: 15
+    backing_quality: 10
+    liquidity: 5
+  grade_minimums: {A: 80, B: 65, C: 50, D: 0}
