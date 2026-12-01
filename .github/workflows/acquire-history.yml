@@ -1,0 +1,36 @@
+name: Acquire public IPO candidates
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/acquire-history.yml'
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install httpx
+      - run: python -m app.jobs.acquire_history ../artifacts/candidates.json
+        working-directory: backend
+      - run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          with open('artifacts/candidates.json') as f:
+              rows = json.load(f)['candidates']
+          print('Candidate count:', len(rows))
+          print('Boards:', dict(Counter(r['board'] for r in rows)))
+          print('Reported gains:', sum(r['reported_listing_gain'] is not None for r in rows))
+          print('Verified training records: 0')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipo-candidates
+          path: artifacts/candidates.json
+          retention-days: 7
