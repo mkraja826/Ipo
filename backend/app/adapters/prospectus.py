@@ -3,7 +3,7 @@ from decimal import Decimal
 from hashlib import sha256
 from io import BytesIO
 
-PRICE=re.compile(r"\b(?:final issue price|final offer price)\s*(?:is|of|:)?\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)(?![\d.])",re.I)
+PRICE=re.compile(r"\b(?:final issue price|final offer price)\s*(?:is|of|:)?\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)(?![\d,]|\.\d)",re.I)
 FINANCIAL=re.compile(r"\b(?:revenue from operations|profit after tax|total borrowings|net cash from operating activities|return on net worth)\b",re.I)
 
 def extract_pages(pages,digest):
