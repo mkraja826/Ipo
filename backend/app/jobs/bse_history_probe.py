@@ -4,7 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 import httpx
 
-async def probe(candidates):
+async def probe(candidates,transport=None):
     groups={}
     for row in candidates:
         if row.get("board") in ("mainboard","sme") and row.get("listing_date") and row.get("symbol"):
@@ -13,14 +13,14 @@ async def probe(candidates):
                 groups.setdefault(day,[]).append(row)
     matches=[]
     failures=[]
-    async with httpx.AsyncClient(timeout=25,follow_redirects=False) as client:
+    async with httpx.AsyncClient(timeout=25,follow_redirects=False,transport=transport) as client:
         for day in sorted(groups,reverse=True)[:10]:
             url=f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{day:%Y%m%d}_F_0000.CSV"
             try:
                 raw=bytearray()
                 async with client.stream("GET",url) as response:
                     response.raise_for_status()
-                    for chunk in response.aiter_bytes():
+                    async for chunk in response.aiter_bytes():
                         raw.extend(chunk)
                         if len(raw)>10000000: raise ValueError("Size limit")
                 reader=csv.DictReader(io.StringIO(bytes(raw).decode("utf-8-sig")))
