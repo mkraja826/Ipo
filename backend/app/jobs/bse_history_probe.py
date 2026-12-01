@@ -4,7 +4,8 @@ from decimal import Decimal
 from pathlib import Path
 import httpx
 
-async def probe(candidates,transport=None):
+async def probe(candidates,transport=None,max_dates=10):
+    if not 1<=max_dates<=150: raise ValueError('Invalid date limit')
     groups={}
     for row in candidates:
         if row.get("board") in ("mainboard","sme") and row.get("listing_date") and row.get("symbol"):
@@ -14,7 +15,7 @@ async def probe(candidates,transport=None):
     matches=[]
     failures=[]
     async with httpx.AsyncClient(timeout=25,follow_redirects=False,transport=transport) as client:
-        for day in sorted(groups,reverse=True)[:10]:
+        for day in sorted(groups,reverse=True)[:max_dates]:
             url=f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{day:%Y%m%d}_F_0000.CSV"
             try:
                 raw=bytearray()
@@ -43,7 +44,13 @@ async def probe(candidates,transport=None):
     return {"matches":matches,"failures":failures}
 
 if __name__=="__main__":
-    import sys
-    result=asyncio.run(probe(json.loads(Path(sys.argv[1]).read_text())["candidates"]))
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("catalog")
+    parser.add_argument("--max-dates",type=int,default=10)
+    parser.add_argument("--output",default="bse-matches.json")
+    args=parser.parse_args()
+    result=asyncio.run(probe(json.loads(Path(args.catalog).read_text())["candidates"],max_dates=args.max_dates))
+    Path(args.output).write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps({"matched":len(result["matches"]),"failures":result["failures"]}))
     if not result["matches"]: raise SystemExit(1)
