@@ -1,4 +1,4 @@
-import asyncio,csv,io,json,hashlib
+import asyncio,csv,io,json,hashlib,traceback
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -23,7 +23,7 @@ async def probe(candidates):
                     for chunk in response.aiter_bytes():
                         raw.extend(chunk)
                         if len(raw)>10000000: raise ValueError("Size limit")
-                reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+                reader=csv.DictReader(io.StringIO(bytes(raw).decode("utf-8-sig")))
                 if not {"TradDt","TckrSymb","FinInstrmId","ISIN","OpnPric"}.issubset(reader.fieldnames or []):
                     raise ValueError("Invalid schema")
                 rows=list(reader)
@@ -33,11 +33,13 @@ async def probe(candidates):
                     found=[r for r in rows if r["TckrSymb"]==candidate["symbol"]]
                     if len(found)!=1: continue
                     r=found[0]
-                    price=Decimal(r["OpnPric"])
+                    if not r.get("OpnPric"): continue
+                    price=Decimal(str(r["OpnPric"]))
                     if not price.is_finite() or price<=0: continue
-                    matches.append({"ipo_id":candidate["ipo_id"],"symbol":r["TckrSymb"],"isin":r["ISIN"],"security_code":r["FinInstrmId"],"listing_date":day.isoformat(),"opening_price":str(price),"source_url":url,"sha256":hashlib.sha256(raw).hexdigest(),"provenance_verified":False})
+                    matches.append({"ipo_id":candidate["ipo_id"],"symbol":r["TckrSymb"],"isin":r["ISIN"],"security_code":r["FinInstrmId"],"listing_date":day.isoformat(),"opening_price":str(price),"source_url":url,"sha256":hashlib.sha256(bytes(raw)).hexdigest(),"provenance_verified":False})
             except Exception as exc:
-                failures.append({"date":day.isoformat(),"error":type(exc).__name__})
+                failures.append({"date":day.isoformat(),"error":type(exc).__name__,"detail":str(exc)[:300]})
+                traceback.print_exc()
     return {"matches":matches,"failures":failures}
 
 if __name__=="__main__":
