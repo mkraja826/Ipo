@@ -14,7 +14,7 @@ def candidates():
     return json.loads(path.read_text(encoding="utf-8"))
 
 def public_row(row):
-    return {k:row.get(k) for k in ("ipo_id","name","board","listing_date","symbol","status","attribution","attribution_url")} | {
+    return {k:row.get(k) for k in ("ipo_id","name","board","listing_date","open_date","close_date","allotment_date","price_band_min_inr","price_band_max_inr","lot_size_shares","symbol","status","attribution","attribution_url")} | {
         "estimated_listing_gain": None,
         "prediction_label": "Estimated Listing Gain (model)",
         "health_score": None,
