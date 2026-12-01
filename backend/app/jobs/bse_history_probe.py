@@ -1,0 +1,47 @@
+import asyncio,csv,io,json,hashlib
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+import httpx
+
+async def probe(candidates):
+    groups={}
+    for row in candidates:
+        if row.get("board") in ("mainboard","sme") and row.get("listing_date") and row.get("symbol"):
+            day=date.fromisoformat(row["listing_date"])
+            if day<date.today():
+                groups.setdefault(day,[]).append(row)
+    matches=[]
+    failures=[]
+    async with httpx.AsyncClient(timeout=25,follow_redirects=False) as client:
+        for day in sorted(groups,reverse=True)[:10]:
+            url=f"https://www.bseindia.com/download/BhavCopy/Equity/BhavCopy_BSE_CM_0_0_0_{day:%Y%m%d}_F_0000.CSV"
+            try:
+                raw=bytearray()
+                async with client.stream("GET",url) as response:
+                    response.raise_for_status()
+                    for chunk in response.aiter_bytes():
+                        raw.extend(chunk)
+                        if len(raw)>10000000: raise ValueError("Size limit")
+                reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+                if not {"TradDt","TckrSymb","FinInstrmId","ISIN","OpnPric"}.issubset(reader.fieldnames or []):
+                    raise ValueError("Invalid schema")
+                rows=list(reader)
+                if not rows or any(r["TradDt"]!=day.isoformat() for r in rows):
+                    raise ValueError("Wrong trading date")
+                for candidate in groups[day]:
+                    found=[r for r in rows if r["TckrSymb"]==candidate["symbol"]]
+                    if len(found)!=1: continue
+                    r=found[0]
+                    price=Decimal(r["OpnPric"])
+                    if not price.is_finite() or price<=0: continue
+                    matches.append({"ipo_id":candidate["ipo_id"],"symbol":r["TckrSymb"],"isin":r["ISIN"],"security_code":r["FinInstrmId"],"listing_date":day.isoformat(),"opening_price":str(price),"source_url":url,"sha256":hashlib.sha256(raw).hexdigest(),"provenance_verified":False})
+            except Exception as exc:
+                failures.append({"date":day.isoformat(),"error":type(exc).__name__})
+    return {"matches":matches,"failures":failures}
+
+if __name__=="__main__":
+    import sys
+    result=asyncio.run(probe(json.loads(Path(sys.argv[1]).read_text())["candidates"]))
+    print(json.dumps({"matched":len(result["matches"]),"failures":result["failures"]}))
+    if not result["matches"]: raise SystemExit(1)
