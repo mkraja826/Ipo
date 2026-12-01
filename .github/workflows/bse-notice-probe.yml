@@ -1,8 +1,5 @@
 name: BSE listing notice discovery
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/bse-notice-probe.yml'
   workflow_dispatch:
 permissions:
   contents: read
