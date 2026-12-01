@@ -19,6 +19,7 @@ def benchmark(rows, calibration_start:date, test_start:date):
         return {"status":"insufficient_eligible_records","eligible":len(eligible),"minimum":150}
     if calibration_start>=test_start:
         raise ValueError("Invalid chronological boundaries")
+    from sklearn.inspection import permutation_importance
     from sklearn.pipeline import make_pipeline
     from sklearn.impute import SimpleImputer
     from sklearn.preprocessing import StandardScaler
@@ -35,4 +36,6 @@ def benchmark(rows, calibration_start:date, test_start:date):
         radius=residuals[rank-1] if rank<=len(cal) else None
         pairs=list(zip([target(r) for r in test],model.predict([features(r) for r in test])))
         results[name]={"mae":sum(abs(y-p) for y,p in pairs)/len(pairs),"direction_accuracy":sum((y>=0)==(p>=0) for y,p in pairs)/len(pairs),"interval_radius":radius,"interval_coverage":sum(abs(y-p)<=radius for y,p in pairs)/len(pairs) if radius is not None else None}
+        importance=permutation_importance(model,[features(r) for r in test],[target(r) for r in test],scoring="neg_mean_absolute_error",n_repeats=10,random_state=42)
+        results[name]["feature_importance"]={k:{"mae_increase":float(m),"std":float(s)} for k,m,s in zip(FEATURES,importance.importances_mean,importance.importances_std)}
     return {"status":"research_only","eligible":len(eligible),"train":len(train),"calibration":len(cal),"test":len(test),"models":results}
