@@ -19,7 +19,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{board?:
  <section className="summary"><article><small>Matching candidates</small><h2>{data.data_status==="unavailable"?"—":data.total}</h2></article><article><small>Model status</small><h2>Not calibrated</h2></article></section>
  <p role="status">{data.data_status==="unavailable"?"Dataset unavailable. Try again later.": "Candidate data only. Predictions and health scores are withheld."}{data.stale?" Data is stale.":""}</p>
  {data.fetched_at&&<small>Fetched: {data.fetched_at}</small>}
- <section className="records">{data.items.map(r=><article key={r.ipo_id}><div className="row"><strong>{r.name||r.ipo_id}</strong><span>{r.board}</span></div><p>{r.status||"Unknown status"} · {r.listing_date||"Listing date unavailable"}</p><div className="summary"><div><small>Estimated Listing Gain (model)</small><h2>—</h2></div><div><small>IPO Health Score</small><h2>— / 100</h2></div></div><small>{r.attribution}</small></article>)}</section>
+ <section className="records">{data.items.map(r=><article key={r.ipo_id}><div className="row"><strong><a href={'/ipo/'+encodeURIComponent(r.ipo_id)}>{r.name||r.ipo_id}</a></strong><span>{r.board}</span></div><p>{r.status||"Unknown status"} · {r.listing_date||"Listing date unavailable"}</p><div className="summary"><div><small>Estimated Listing Gain (model)</small><h2>—</h2></div><div><small>IPO Health Score</small><h2>— / 100</h2></div></div><small>{r.attribution}</small></article>)}</section>
  <nav aria-label="Pagination">{page>1&&<a href={link(page-1)}>Previous</a>}{page*50<data.total&&<a href={link(page+1)}>Next</a>}</nav>
  </main>
 }
