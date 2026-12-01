@@ -1,0 +1,24 @@
+name: BSE IPO matching
+on:
+  pull_request:
+    paths:
+      - 'backend/app/jobs/bse_history_probe.py'
+      - '.github/workflows/bse-history.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install httpx
+      - run: python -m app.jobs.acquire_history ../candidates.json
+      - run: python -m app.jobs.bse_history_probe ../candidates.json
