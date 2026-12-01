@@ -1,0 +1,45 @@
+name: NSE offer document discovery
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/nse-offer-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install httpx
+      - run: |
+          python - <<'PY'
+          import httpx
+          from html.parser import HTMLParser
+          from urllib.parse import urljoin,urlsplit
+          url="https://betanseapi.nseindia.com/companies-listing/corporate-filings-offer-documents"
+          class Links(HTMLParser):
+              def handle_starttag(self,tag,attrs):
+                  a=dict(attrs)
+                  if tag in ("a","script","form"):
+                      value=a.get("href") or a.get("src") or a.get("action")
+                      if value:
+                          target=urljoin(url,value)
+                          host=urlsplit(target).hostname or ""
+                          if host=="nseindia.com" or host.endswith(".nseindia.com"):
+                              print(tag,target[:300])
+          with httpx.stream("GET",url,timeout=25,follow_redirects=False) as r:
+              print("HTTP",r.status_code)
+              r.raise_for_status()
+              raw=bytearray()
+              for chunk in r.iter_bytes():
+                  raw.extend(chunk)
+                  if len(raw)>3000000: raise ValueError("Page too large")
+          page=raw.decode("utf-8",errors="replace")
+          Links().feed(page)
+          print("Final Listing marker:", "final listing" in page.lower())
+          print("Discovery only; populated historical records not verified")
+          PY

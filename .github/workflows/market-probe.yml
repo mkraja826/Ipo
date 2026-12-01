@@ -1,0 +1,22 @@
+name: Market data probe
+on:
+  pull_request:
+    paths:
+      - 'backend/app/jobs/probe_market.py'
+      - 'backend/app/adapters/yahoo_history.py'
+      - '.github/workflows/market-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r backend/requirements-market-optional.txt
+      - run: python -m app.jobs.probe_market
+        working-directory: backend
